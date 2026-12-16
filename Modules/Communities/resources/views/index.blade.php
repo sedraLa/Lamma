@@ -10,12 +10,13 @@
     <h1>Communities</h1>
 
     @if (session('success'))
-        <p style="color: green;">{{ session('success') }}</p>
+        <x-alert type="success" :message="session('success')" />
     @endif
 
     @if ($communities->isEmpty())
         <p>No communities yet. <a href="{{ route('communities.create') }}">Create the first one.</a></p>
     @else
+        <x-pagination-info :paginator="$communities" />
         <ul style="list-style: none; padding: 0;">
             @foreach ($communities as $community)
                 <li style="border: 1px solid #ddd; border-radius: 4px; padding: 1rem; margin-bottom: 1rem; background: #fff;">

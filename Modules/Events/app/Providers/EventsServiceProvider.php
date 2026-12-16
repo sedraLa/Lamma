@@ -7,6 +7,8 @@ use Illuminate\Support\ServiceProvider;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use Modules\Communities\Models\Community;
+use Modules\Communities\Models\CommunityMembership;
 
 class EventsServiceProvider extends ServiceProvider
 {
@@ -27,6 +29,7 @@ class EventsServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->name, 'database/migrations'));
+        $this->registerBladeDirectives();
     }
 
     /**
@@ -119,6 +122,34 @@ class EventsServiceProvider extends ServiceProvider
     public function provides(): array
     {
         return [];
+    }
+
+    private function registerBladeDirectives(): void
+    {
+        Blade::directive('datetime', function ($expression) {
+            return "<?php echo e(\Illuminate\Support\Carbon::parse($expression)->setTimezone('Asia/Damascus')->translatedFormat('l، j F Y - g:i A')); ?>";
+        });
+
+        Blade::directive('seats', function ($expression) {
+            return "<?php
+                \$_confirmed = ($expression)->registrations()->whereIn('status', ['confirmed', 'attended'])->count();
+                \$_remaining = max(0, ($expression)->capacity - \$_confirmed);
+                echo e(\$_remaining > 0 ? 'المقاعد المتبقية: ' . \$_remaining : 'لا توجد مقاعد متاحة');
+                unset(\$_confirmed, \$_remaining);
+            ?>";
+        });
+
+        Blade::if('organizer', function (Community $community) {
+            $user = auth()->user();
+            if (! $user) {
+                return false;
+            }
+            return CommunityMembership::where('community_id', $community->id)
+                ->where('user_id', $user->id)
+                ->where('role', 'organizer')
+                ->where('status', 'active')
+                ->exists();
+        });
     }
 
     private function getPublishableViewPaths(): array

@@ -8,7 +8,7 @@
     </x-slot:actions>
 
     @if (session('success'))
-        <p style="color: green;">{{ session('success') }}</p>
+        <x-alert type="success" :message="session('success')" />
     @endif
 
     <p style="margin-bottom: 0.25rem;"><a href="{{ route('communities.index') }}">&larr; All Communities</a></p>
@@ -20,7 +20,7 @@
         <p style="margin-top: 1rem;">{{ $community->description }}</p>
     @endif
 
-    @can('manage', $community)
+    @organizer($community)
         <div style="margin-top: 2rem;">
             <form method="POST" action="{{ route('communities.destroy', $community) }}">
                 @csrf
@@ -32,5 +32,5 @@
                 >Delete</button>
             </form>
         </div>
-    @endcan
+    @endorganizer
 </x-layouts.app>

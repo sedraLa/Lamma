@@ -6,50 +6,16 @@
     <h1 style="margin-top: 0.5rem;">Edit Community</h1>
 
     @if ($errors->any())
-        <ul style="color: red; margin-bottom: 1rem; padding-left: 1.25rem;">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
+        <x-alert type="error" message="Please fix the errors below." />
     @endif
 
     <form method="POST" action="{{ route('communities.update', $community) }}" style="max-width: 600px;">
         @csrf
         @method('PUT')
 
-        <div style="margin-bottom: 1rem;">
-            <label for="name" style="display: block; margin-bottom: 0.25rem;">Name</label>
-            <input
-                type="text"
-                id="name"
-                name="name"
-                value="{{ old('name', $community->name) }}"
-                required
-                style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;"
-            >
-        </div>
-
-        <div style="margin-bottom: 1rem;">
-            <label for="city" style="display: block; margin-bottom: 0.25rem;">City</label>
-            <input
-                type="text"
-                id="city"
-                name="city"
-                value="{{ old('city', $community->city) }}"
-                required
-                style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;"
-            >
-        </div>
-
-        <div style="margin-bottom: 1rem;">
-            <label for="description" style="display: block; margin-bottom: 0.25rem;">Description</label>
-            <textarea
-                id="description"
-                name="description"
-                rows="4"
-                style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;"
-            >{{ old('description', $community->description) }}</textarea>
-        </div>
+        <x-form-field label="Name" name="name" :value="old('name', $community->name)" :required="true" />
+        <x-form-field label="City" name="city" :value="old('city', $community->city)" :required="true" />
+        <x-form-field label="Description" name="description" type="textarea" :value="old('description', $community->description)" rows="4" />
 
         <button type="submit" style="padding: 0.5rem 1.25rem; background: #1a1a1a; color: #fff; border: none; border-radius: 4px; cursor: pointer;">
             Save Changes
