@@ -4,62 +4,78 @@ namespace Modules\Communities\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Modules\Communities\Contracts\CommunityServiceInterface;
+use Modules\Communities\Http\Requests\StoreCommunityRequest;
+use Modules\Communities\Http\Requests\UpdateCommunityRequest;
+use Modules\Communities\Models\Community;
 
 class CommunitiesController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    public function __construct(
+        private CommunityServiceInterface $communityService
+    ) {}
+
     public function index()
     {
-        return view('communities::index');
+        $communities = Community::latest()->paginate(10);
+
+        return view('communities::index', compact('communities'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         return view('communities::create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(StoreCommunityRequest $request)
     {
-        //
+        $community = $this->communityService->create(
+            $request->validated(),
+            $request->user()
+        );
+
+        return redirect()
+            ->route('communities.show', $community)
+            ->with('success', 'Community created successfully.');
     }
 
-    /**
-     * Show the specified resource.
-     */
-    public function show($id)
+    public function show(Community $community)
     {
-        return view('communities::show');
+        return view('communities::show', compact('community'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit($id)
+    public function edit(Community $community)
     {
-        return view('communities::edit');
+        Gate::authorize('manage', $community);
+
+        return view('communities::edit', compact('community'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, $id)
-    {
-        //
+    public function update(
+        UpdateCommunityRequest $request,
+        Community $community
+    ) {
+        Gate::authorize('manage', $community);
+
+        $this->communityService->update(
+            $community,
+            $request->validated()
+        );
+
+        return redirect()
+            ->route('communities.show', $community)
+            ->with('success', 'Community updated successfully.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy($id)
+    public function destroy(Community $community)
     {
-        //
+        Gate::authorize('manage', $community);
+
+        $this->communityService->delete($community);
+
+        return redirect()
+            ->route('communities.index')
+            ->with('success', 'Community deleted successfully.');
     }
 }

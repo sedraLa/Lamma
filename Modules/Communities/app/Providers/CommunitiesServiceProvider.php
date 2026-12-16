@@ -7,6 +7,9 @@ use Illuminate\Support\ServiceProvider;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use Illuminate\Support\Facades\Gate;
+use Modules\Communities\Models\Community;
+use Modules\Communities\Policies\CommunityPolicy;
 
 class CommunitiesServiceProvider extends ServiceProvider
 {
@@ -21,6 +24,7 @@ class CommunitiesServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(Community::class, CommunityPolicy::class);
         $this->registerCommands();
         $this->registerCommandSchedules();
         $this->registerTranslations();
@@ -33,10 +37,15 @@ class CommunitiesServiceProvider extends ServiceProvider
      * Register the service provider.
      */
     public function register(): void
-    {
-        $this->app->register(EventServiceProvider::class);
-        $this->app->register(RouteServiceProvider::class);
-    }
+{
+    $this->app->bind(
+        \Modules\Communities\Contracts\CommunityServiceInterface::class,
+        \Modules\Communities\Services\CommunityService::class
+    );
+
+    $this->app->register(EventServiceProvider::class);
+    $this->app->register(RouteServiceProvider::class);
+}
 
     /**
      * Register commands in the format of Command::class
