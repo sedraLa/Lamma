@@ -1,4 +1,3 @@
-
 <?php
 
 namespace Modules\Communities\Services;
@@ -15,17 +14,17 @@ class CommunityService implements CommunityServiceInterface
     {
         return DB::transaction(function () use ($data, $creator) {
             $community = Community::create([
-                'name' => $data['name'],
-                'slug' => Str::slug($data['name']) . '-' . Str::lower(Str::random(6)),
+                'name'        => $data['name'],
+                'slug'        => Str::slug($data['name']) . '-' . Str::lower(Str::random(6)),
                 'description' => $data['description'] ?? null,
-                'city' => $data['city'],
-                'created_by' => $creator->id,
+                'city'        => $data['city'],
+                'created_by'  => $creator->id,
             ]);
 
             $community->memberships()->create([
-                'user_id' => $creator->id,
-                'role' => 'organizer',
-                'status' => 'active',
+                'user_id'   => $creator->id,
+                'role'      => 'organizer',
+                'status'    => 'active',
                 'joined_at' => now(),
             ]);
 
@@ -36,9 +35,9 @@ class CommunityService implements CommunityServiceInterface
     public function update(Community $community, array $data): Community
     {
         $community->update([
-            'name' => $data['name'],
+            'name'        => $data['name'],
             'description' => $data['description'] ?? null,
-            'city' => $data['city'],
+            'city'        => $data['city'],
         ]);
 
         return $community;

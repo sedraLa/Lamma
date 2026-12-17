@@ -1,19 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Events\Http\Controllers\EventsController;
-
-/*
- *--------------------------------------------------------------------------
- * API Routes
- *--------------------------------------------------------------------------
- *
- * Here is where you can register API routes for your application. These
- * routes are loaded by the RouteServiceProvider within a group which
- * is assigned the "api" middleware group. Enjoy building your API!
- *
-*/
+use Modules\Events\Http\Controllers\EventController;
 
 Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {
-    Route::apiResource('events', EventsController::class)->names('events');
+    Route::apiResource('events', EventController::class)->names('events');
 });

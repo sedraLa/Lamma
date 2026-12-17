@@ -1,4 +1,3 @@
-
 <?php
 
 namespace Modules\Registrations\Models;
@@ -23,7 +22,7 @@ class Registration extends Model
     {
         return [
             'waitlist_position' => 'integer',
-            'checked_in_at' => 'datetime',
+            'checked_in_at'     => 'datetime',
         ];
     }
 

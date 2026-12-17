@@ -7,8 +7,12 @@ use Illuminate\Support\ServiceProvider;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use Illuminate\Support\Facades\Gate;
 use Modules\Communities\Models\Community;
 use Modules\Communities\Models\CommunityMembership;
+use Modules\Events\Models\Event;
+use Modules\Events\Observers\EventObserver;
+use Modules\Events\Policies\EventPolicy;
 
 class EventsServiceProvider extends ServiceProvider
 {
@@ -23,6 +27,8 @@ class EventsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(Event::class, EventPolicy::class);
+        Event::observe(EventObserver::class);
         $this->registerCommands();
         $this->registerCommandSchedules();
         $this->registerTranslations();
@@ -37,6 +43,11 @@ class EventsServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(
+            \Modules\Events\Contracts\EventServiceInterface::class,
+            \Modules\Events\Services\EventService::class
+        );
+
         $this->app->register(EventServiceProvider::class);
         $this->app->register(RouteServiceProvider::class);
     }
@@ -112,8 +123,7 @@ class EventsServiceProvider extends ServiceProvider
 
         $this->loadViewsFrom(array_merge($this->getPublishableViewPaths(), [$sourcePath]), $this->nameLower);
 
-        $componentNamespace = $this->module_namespace($this->name, $this->app_path(config('modules.paths.generator.component-class.path')));
-        Blade::componentNamespace($componentNamespace, $this->nameLower);
+        Blade::componentNamespace('Modules\\Events\\View\\Components', $this->nameLower);
     }
 
     /**

@@ -1,4 +1,3 @@
-
 <?php
 
 namespace Modules\Events\Models;
@@ -34,8 +33,8 @@ class Event extends Model
     {
         return [
             'starts_at' => 'datetime',
-            'ends_at' => 'datetime',
-            'capacity' => 'integer',
+            'ends_at'   => 'datetime',
+            'capacity'  => 'integer',
         ];
     }
 

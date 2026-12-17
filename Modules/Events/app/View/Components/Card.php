@@ -5,7 +5,7 @@ namespace Modules\Events\View\Components;
 use Illuminate\View\Component;
 use Modules\Events\Models\Event;
 
-class EventCard extends Component
+class Card extends Component
 {
     public int $remainingSeats;
 
