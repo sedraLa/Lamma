@@ -1,5 +1,6 @@
 <?php
 
 return [
-    'name' => 'Notifications',
+    'name'    => 'Notifications',
+    'enabled' => env('NOTIFICATIONS_ENABLED', true),
 ];

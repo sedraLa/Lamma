@@ -8,13 +8,15 @@ use Illuminate\Support\Str;
 use Modules\Communities\Models\CommunityMembership;
 use Modules\Events\Models\Event;
 use Modules\Registrations\Contracts\RegistrationServiceInterface;
+use Modules\Registrations\Events\RegistrationConfirmed;
+use Modules\Registrations\Events\RegistrationPromoted;
 use Modules\Registrations\Models\Registration;
 
 class RegistrationService implements RegistrationServiceInterface
 {
     public function register(Event $event, User $user): Registration
     {
-        return DB::transaction(function () use ($event, $user) {
+        $registration = DB::transaction(function () use ($event, $user) {
             $event = Event::lockForUpdate()->findOrFail($event->id);
 
             if ($event->status === 'cancelled' || $event->status === 'ended') {
@@ -103,11 +105,19 @@ class RegistrationService implements RegistrationServiceInterface
 
             return $registration;
         });
+
+        if ($registration->status === 'confirmed') {
+            RegistrationConfirmed::dispatch($registration);
+        }
+
+        return $registration;
     }
 
     public function cancel(Registration $registration, User $user): void
     {
-        DB::transaction(function () use ($registration, $user) {
+        $promoted = null;
+
+        DB::transaction(function () use ($registration, $user, &$promoted) {
             if ($registration->user_id !== $user->id) {
                 abort(403, 'You can only cancel your own registrations.');
             }
@@ -131,11 +141,15 @@ class RegistrationService implements RegistrationServiceInterface
             ]);
 
             if ($wasConfirmed) {
-                $this->promoteFromWaitlist($event);
+                $promoted = $this->promoteFromWaitlist($event);
             }
 
             $this->syncEventStatus($event);
         });
+
+        if ($promoted) {
+            RegistrationPromoted::dispatch($promoted);
+        }
     }
 
     public function checkIn(Event $event, string $checkInCode, User $organizer): Registration
@@ -181,7 +195,7 @@ class RegistrationService implements RegistrationServiceInterface
         });
     }
 
-    private function promoteFromWaitlist(Event $event): void
+    private function promoteFromWaitlist(Event $event): ?Registration
     {
         $next = Registration::where('event_id', $event->id)
             ->where('status', 'waitlisted')
@@ -190,7 +204,7 @@ class RegistrationService implements RegistrationServiceInterface
             ->first();
 
         if (! $next) {
-            return;
+            return null;
         }
 
         $next->update([
@@ -206,6 +220,8 @@ class RegistrationService implements RegistrationServiceInterface
             ->each(function (Registration $r, int $index) {
                 $r->update(['waitlist_position' => $index + 1]);
             });
+
+        return $next->fresh();
     }
 
     private function syncEventStatus(Event $event): void

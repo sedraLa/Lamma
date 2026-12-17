@@ -1,4 +1,3 @@
-
 <?php
 
 namespace App\Models;
@@ -14,7 +13,6 @@ use Modules\Registrations\Models\Registration;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     protected $fillable = [
@@ -32,7 +30,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'password'          => 'hashed',
         ];
     }
 

@@ -3,28 +3,26 @@
 namespace Modules\Notifications\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
+use Modules\Events\Events\EventCancelled;
+use Modules\Notifications\Listeners\SendEventCancelledNotifications;
+use Modules\Notifications\Listeners\SendRegistrationConfirmedNotification;
+use Modules\Notifications\Listeners\SendRegistrationPromotedNotification;
+use Modules\Registrations\Events\RegistrationConfirmed;
+use Modules\Registrations\Events\RegistrationPromoted;
 
 class EventServiceProvider extends ServiceProvider
 {
-    /**
-     * The event handler mappings for the application.
-     *
-     * @var array<string, array<int, string>>
-     */
-    protected $listen = [];
+    protected $listen = [
+        RegistrationConfirmed::class => [
+            SendRegistrationConfirmedNotification::class,
+        ],
+        RegistrationPromoted::class => [
+            SendRegistrationPromotedNotification::class,
+        ],
+        EventCancelled::class => [
+            SendEventCancelledNotifications::class,
+        ],
+    ];
 
-    /**
-     * Indicates if events should be discovered.
-     *
-     * @var bool
-     */
-    protected static $shouldDiscoverEvents = true;
-
-    /**
-     * Configure the proper event listeners for email verification.
-     */
-    protected function configureEmailVerification(): void
-    {
-        //
-    }
+    protected static $shouldDiscoverEvents = false;
 }

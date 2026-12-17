@@ -11,5 +11,7 @@ interface EventServiceInterface
 
     public function update(Event $event, array $data): Event;
 
+    public function cancel(Event $event): void;
+
     public function delete(Event $event): bool;
 }

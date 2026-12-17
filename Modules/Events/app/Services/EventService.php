@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Events\Contracts\EventServiceInterface;
+use Modules\Events\Events\EventCancelled;
 use Modules\Events\Models\Event;
 
 class EventService implements EventServiceInterface
@@ -51,6 +52,12 @@ class EventService implements EventServiceInterface
         ]);
 
         return $event;
+    }
+
+    public function cancel(Event $event): void
+    {
+        $event->update(['status' => 'cancelled']);
+        EventCancelled::dispatch($event);
     }
 
     public function delete(Event $event): bool
