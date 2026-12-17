@@ -55,7 +55,15 @@ class EventsController extends Controller
 
     public function show(Event $event)
     {
-        $event->load(['community', 'category', 'creator', 'registrations']);
+        $event->load([
+            'community',
+            'category',
+            'creator',
+            'registrations',
+            'comments.user',
+            'comments.attachments',
+            'attachments',
+        ]);
 
         return view('events::show', compact('event'));
     }

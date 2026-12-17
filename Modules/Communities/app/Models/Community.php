@@ -32,4 +32,14 @@ class Community extends Model
     {
         return $this->hasMany(Event::class);
     }
+
+    public function comments(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(\Modules\Events\Models\Comment::class, 'commentable');
+    }
+
+    public function reports(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(\Modules\Events\Models\Report::class, 'reportable');
+    }
 }

@@ -10,9 +10,17 @@ use RecursiveIteratorIterator;
 use Illuminate\Support\Facades\Gate;
 use Modules\Communities\Models\Community;
 use Modules\Communities\Models\CommunityMembership;
+use Modules\Events\Models\Attachment;
+use Modules\Events\Models\Comment;
 use Modules\Events\Models\Event;
+use Modules\Events\Models\Report;
+use Modules\Events\Observers\AuditableObserver;
 use Modules\Events\Observers\EventObserver;
+use Modules\Events\Policies\AttachmentPolicy;
+use Modules\Events\Policies\CommentPolicy;
 use Modules\Events\Policies\EventPolicy;
+use Modules\Events\Policies\ReportPolicy;
+use Modules\Registrations\Models\Registration;
 
 class EventsServiceProvider extends ServiceProvider
 {
@@ -27,8 +35,15 @@ class EventsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::policy(Event::class, EventPolicy::class);
+        Gate::policy(Event::class,      EventPolicy::class);
+        Gate::policy(Comment::class,    CommentPolicy::class);
+        Gate::policy(Attachment::class, AttachmentPolicy::class);
+        Gate::policy(Report::class,     ReportPolicy::class);
+
         Event::observe(EventObserver::class);
+        Event::observe(AuditableObserver::class);
+        Registration::observe(AuditableObserver::class);
+        Community::observe(AuditableObserver::class);
         $this->registerCommands();
         $this->registerCommandSchedules();
         $this->registerTranslations();

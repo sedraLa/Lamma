@@ -128,4 +128,111 @@
             </div>
         @endcan
     @endauth
+
+    @auth
+        <div style="margin-top: 2.5rem; border-top: 1px solid #e0e0e0; padding-top: 1.5rem;">
+            <h2 style="margin: 0 0 1rem;">Attachments</h2>
+
+            @if ($event->attachments->isNotEmpty())
+                <ul style="list-style: none; padding: 0; margin: 0 0 1rem;">
+                    @foreach ($event->attachments as $attachment)
+                        <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; font-size: 0.875rem;">
+                            <a href="{{ route('attachments.download', $attachment) }}">{{ $attachment->file_name }}</a>
+                            <span style="color: #aaa;">({{ number_format($attachment->file_size / 1024, 1) }} KB)</span>
+                            @if (auth()->id() === $attachment->user_id)
+                                <form method="POST" action="{{ route('attachments.destroy', $attachment) }}" style="display:inline;">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" style="background:none;border:none;color:#c0392b;cursor:pointer;font-size:0.8rem;">Delete</button>
+                                </form>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+
+            <form method="POST" action="{{ route('events.attachments.store', $event) }}" enctype="multipart/form-data">
+                @csrf
+                <input type="file" name="file" required style="font-size: 0.875rem;">
+                @error('file') <p style="color:#dc2626;font-size:0.875rem;">{{ $message }}</p> @enderror
+                <button type="submit" style="margin-top:0.5rem;padding:0.4rem 0.9rem;background:#1a1a1a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:0.875rem;">
+                    Attach File
+                </button>
+            </form>
+        </div>
+
+        <div style="margin-top: 2.5rem; border-top: 1px solid #e0e0e0; padding-top: 1.5rem;">
+            <h2 style="margin: 0 0 1rem;">Comments</h2>
+
+            @if ($event->comments->isNotEmpty())
+                @foreach ($event->comments as $comment)
+                    <div style="background:#fff;border:1px solid #ddd;border-radius:4px;padding:0.75rem;margin-bottom:0.75rem;">
+                        <p style="margin:0 0 0.4rem;font-size:0.8rem;color:#888;">
+                            {{ $comment->user->name }} &middot; {{ $comment->created_at->diffForHumans() }}
+                        </p>
+                        <p style="margin:0;">{{ $comment->body }}</p>
+                        @if ($comment->attachments->isNotEmpty())
+                            <p style="margin:0.5rem 0 0;font-size:0.8rem;">
+                                📎 @foreach ($comment->attachments as $a)
+                                    <a href="{{ route('attachments.download', $a) }}">{{ $a->file_name }}</a>{{ ! $loop->last ? ', ' : '' }}
+                                @endforeach
+                            </p>
+                        @endif
+                        @if (auth()->id() === $comment->user_id)
+                            <div style="margin-top:0.5rem;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:flex-start;">
+                                <form method="POST" action="{{ route('comments.update', $comment) }}"
+                                      style="display:flex;gap:0.4rem;align-items:flex-start;flex:1;min-width:200px;">
+                                    @csrf @method('PATCH')
+                                    <textarea name="body" rows="2" required minlength="1"
+                                        style="flex:1;padding:0.3rem;font-size:0.8rem;border:1px solid #ccc;border-radius:4px;resize:vertical;">{{ $comment->body }}</textarea>
+                                    <button type="submit"
+                                        style="padding:0.3rem 0.6rem;background:#1a1a1a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:0.8rem;white-space:nowrap;">
+                                        Save
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('comments.destroy', $comment) }}" style="display:inline;">
+                                    @csrf @method('DELETE')
+                                    <button type="submit"
+                                        style="padding:0.3rem 0.6rem;background:none;border:1px solid #c0392b;color:#c0392b;border-radius:4px;cursor:pointer;font-size:0.8rem;">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        @endif
+                        @auth
+                            <form method="POST" action="{{ route('comments.reports.store', $comment) }}" style="margin-top:0.4rem;display:flex;gap:0.4rem;align-items:center;">
+                                @csrf
+                                <textarea name="reason" rows="1" placeholder="Reason for report (min 10 chars)" required minlength="10" style="font-size:0.8rem;width:220px;padding:0.2rem;border:1px solid #ccc;border-radius:4px;resize:none;"></textarea>
+                                <button type="submit" style="background:none;border:none;color:#888;cursor:pointer;font-size:0.8rem;">Report</button>
+                            </form>
+                        @endauth
+                    </div>
+                @endforeach
+            @else
+                <p style="color:#888;font-size:0.875rem;">No comments yet.</p>
+            @endif
+
+            <form method="POST" action="{{ route('events.comments.store', $event) }}" style="margin-top:1rem;">
+                @csrf
+                <x-form-field label="Add a comment" name="body" type="textarea" :required="true" rows="3" />
+                <button type="submit" style="padding:0.4rem 1rem;background:#1a1a1a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:0.875rem;">
+                    Post Comment
+                </button>
+            </form>
+        </div>
+
+        @auth
+            <div style="margin-top: 2.5rem; border-top: 1px solid #e0e0e0; padding-top: 1rem;">
+                <details style="font-size:0.875rem;">
+                    <summary style="cursor:pointer;color:#888;">Report this event</summary>
+                    <form method="POST" action="{{ route('events.reports.store', $event) }}" style="margin-top:0.5rem;">
+                        @csrf
+                        <x-form-field label="Reason" name="reason" type="textarea" :required="true" rows="2" />
+                        <button type="submit" style="padding:0.4rem 0.9rem;background:#6b7280;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:0.875rem;">
+                            Submit Report
+                        </button>
+                    </form>
+                </details>
+            </div>
+        @endauth
+    @endauth
 </x-layouts.app>

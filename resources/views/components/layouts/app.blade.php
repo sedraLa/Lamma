@@ -30,6 +30,14 @@
         @if (Route::has('communities.index'))
             <a href="{{ route('communities.index') }}">Communities</a>
         @endif
+        @if (Route::has('events.index'))
+            <a href="{{ route('events.index') }}">Events</a>
+        @endif
+        @auth
+            @if (Route::has('reports.index'))
+                <a href="{{ route('reports.index') }}">Reports</a>
+            @endif
+        @endauth
     </nav>
 
     <div class="header-actions">

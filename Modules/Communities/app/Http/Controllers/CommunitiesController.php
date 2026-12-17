@@ -42,6 +42,8 @@ class CommunitiesController extends Controller
 
     public function show(Community $community)
     {
+        $community->load(['comments.user']);
+
         return view('communities::show', compact('community'));
     }
 
