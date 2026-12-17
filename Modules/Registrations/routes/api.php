@@ -1,19 +1,15 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Registrations\Http\Controllers\RegistrationsController;
-
-/*
- *--------------------------------------------------------------------------
- * API Routes
- *--------------------------------------------------------------------------
- *
- * Here is where you can register API routes for your application. These
- * routes are loaded by the RouteServiceProvider within a group which
- * is assigned the "api" middleware group. Enjoy building your API!
- *
-*/
+use Modules\Registrations\Http\Controllers\RegistrationController;
 
 Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {
-    Route::apiResource('registrations', RegistrationsController::class)->names('registrations');
+    Route::post('registrations', [RegistrationController::class, 'store'])
+        ->name('registrations.store');
+
+    Route::delete('registrations/{registration}', [RegistrationController::class, 'destroy'])
+        ->name('registrations.destroy');
+
+    Route::get('events/{event}/registration-status', [RegistrationController::class, 'status'])
+        ->name('registrations.status');
 });

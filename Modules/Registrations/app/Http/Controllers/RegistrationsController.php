@@ -4,62 +4,79 @@ namespace Modules\Registrations\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Modules\Events\Models\Event;
+use Modules\Registrations\Contracts\RegistrationServiceInterface;
+use Modules\Registrations\Http\Requests\CheckInRequest;
+use Modules\Registrations\Http\Requests\StoreRegistrationRequest;
+use Modules\Registrations\Models\Registration;
 
 class RegistrationsController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function __construct(
+        private RegistrationServiceInterface $registrationService
+    ) {}
+
+    public function store(StoreRegistrationRequest $request)
     {
-        return view('registrations::index');
+        $event = Event::findOrFail($request->event_id);
+
+        $registration = $this->registrationService->register($event, $request->user());
+
+        $message = $registration->status === 'confirmed'
+            ? 'You are registered for this event.'
+            : 'You have been added to the waitlist at position ' . $registration->waitlist_position . '.';
+
+        return redirect()
+            ->route('events.show', $event)
+            ->with('success', $message);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function destroy(Request $request, Registration $registration)
     {
-        return view('registrations::create');
+        Gate::authorize('cancel', $registration);
+
+        $event = $registration->event;
+
+        $this->registrationService->cancel($registration, $request->user());
+
+        return redirect()
+            ->route('events.show', $event)
+            ->with('success', 'Your registration has been cancelled.');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function registrants(Event $event)
     {
-        //
+        Gate::authorize('viewRegistrants', [Registration::class, $event]);
+
+        $registrations = Registration::with('user')
+            ->where('event_id', $event->id)
+            ->orderByRaw("FIELD(status, 'confirmed', 'attended', 'waitlisted', 'cancelled', 'no_show')")
+            ->orderBy('waitlist_position')
+            ->paginate(30);
+
+        return view('registrations::registrants', compact('event', 'registrations'));
     }
 
-    /**
-     * Show the specified resource.
-     */
-    public function show($id)
+    public function checkInForm(Event $event)
     {
-        return view('registrations::show');
+        Gate::authorize('checkIn', [Registration::class, $event]);
+
+        return view('registrations::check-in', compact('event'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit($id)
+    public function checkIn(CheckInRequest $request, Event $event)
     {
-        return view('registrations::edit');
-    }
+        Gate::authorize('checkIn', [Registration::class, $event]);
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, $id)
-    {
-        //
-    }
+        $registration = $this->registrationService->checkIn(
+            $event,
+            strtoupper($request->check_in_code),
+            $request->user()
+        );
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy($id)
-    {
-        //
+        return redirect()
+            ->route('registrations.check-in', $event)
+            ->with('success', 'Checked in: ' . $registration->user->name);
     }
 }

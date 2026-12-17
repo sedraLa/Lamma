@@ -1,0 +1,20 @@
+<?php
+
+namespace Modules\Registrations\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreRegistrationRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user() !== null;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'event_id' => ['required', 'integer', 'exists:events,id'],
+        ];
+    }
+}

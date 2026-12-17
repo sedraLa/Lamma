@@ -3,17 +3,19 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Registrations\Http\Controllers\RegistrationsController;
 
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
-*/
+Route::middleware('auth')->group(function () {
+    Route::post('registrations', [RegistrationsController::class, 'store'])
+        ->name('registrations.store');
 
-Route::group([], function () {
-    Route::resource('registrations', RegistrationsController::class)->names('registrations');
+    Route::delete('registrations/{registration}', [RegistrationsController::class, 'destroy'])
+        ->name('registrations.destroy');
+
+    Route::get('events/{event}/registrants', [RegistrationsController::class, 'registrants'])
+        ->name('registrations.registrants');
+
+    Route::get('events/{event}/check-in', [RegistrationsController::class, 'checkInForm'])
+        ->name('registrations.check-in');
+
+    Route::post('events/{event}/check-in', [RegistrationsController::class, 'checkIn'])
+        ->name('registrations.check-in.submit');
 });

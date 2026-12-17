@@ -71,4 +71,61 @@
             </form>
         </div>
     @endcan
+
+    @auth
+        @php
+            $myRegistration = $event->registrations->where('user_id', auth()->id())->first();
+        @endphp
+
+        @if (! $myRegistration || $myRegistration->status === 'cancelled')
+            @if (in_array($event->status, ['published', 'full']))
+                <div style="margin-top: 2rem; padding: 1rem; border: 1px solid #e0e0e0; border-radius: 4px; background: #fff;">
+                    <h3 style="margin: 0 0 0.75rem;">Register for this event</h3>
+                    <form method="POST" action="{{ route('registrations.store') }}">
+                        @csrf
+                        <input type="hidden" name="event_id" value="{{ $event->id }}">
+                        <button type="submit" style="padding: 0.5rem 1.25rem; background: #1a1a1a; color: #fff; border: none; border-radius: 4px; cursor: pointer;">
+                            {{ $event->status === 'full' ? 'Join Waitlist' : 'Register' }}
+                        </button>
+                    </form>
+                </div>
+            @endif
+        @elseif (in_array($myRegistration->status, ['confirmed', 'waitlisted']))
+            <div style="margin-top: 2rem; padding: 1rem; border: 1px solid #e0e0e0; border-radius: 4px; background: #fff;">
+                <p style="margin: 0 0 0.5rem;">
+                    <strong>Your registration:</strong>
+                    <x-events::status-badge :status="$myRegistration->status" />
+                    @if ($myRegistration->status === 'waitlisted')
+                        <span style="font-size: 0.875rem; color: #666;">(Position {{ $myRegistration->waitlist_position }})</span>
+                    @endif
+                </p>
+                @if ($myRegistration->status === 'confirmed')
+                    <p style="margin: 0 0 0.5rem; font-size: 0.875rem; color: #555;">
+                        Check-in code: <code style="font-family: monospace; font-weight: bold; letter-spacing: 0.1em;">{{ $myRegistration->check_in_code }}</code>
+                    </p>
+                @endif
+                <form method="POST" action="{{ route('registrations.destroy', $myRegistration) }}">
+                    @csrf
+                    @method('DELETE')
+                    <button
+                        type="submit"
+                        onclick="return confirm('Cancel your registration?')"
+                        style="padding: 0.4rem 1rem; background: #fff; color: #c0392b; border: 1px solid #c0392b; border-radius: 4px; cursor: pointer; font-size: 0.875rem;"
+                    >Cancel Registration</button>
+                </form>
+            </div>
+        @elseif ($myRegistration->status === 'attended')
+            <div style="margin-top: 2rem; padding: 1rem; border: 1px solid #bbf7d0; border-radius: 4px; background: #dcfce7;">
+                <p style="margin: 0; color: #166534;">✓ You attended this event.</p>
+            </div>
+        @endif
+
+        @can('viewRegistrants', [Modules\Registrations\Models\Registration::class, $event])
+            <div style="margin-top: 1.5rem;">
+                <a href="{{ route('registrations.registrants', $event) }}" style="font-size: 0.875rem;">
+                    View Registrants →
+                </a>
+            </div>
+        @endcan
+    @endauth
 </x-layouts.app>

@@ -1,7 +1,13 @@
-@extends('registrations::layouts.master')
+<x-layouts.app>
+    <x-slot:title>My Registrations</x-slot:title>
 
-@section('content')
-    <h1>Hello World</h1>
+    <h1>My Registrations</h1>
 
-    <p>Module: {!! config('registrations.name') !!}</p>
-@endsection
+    @if (session('success'))
+        <x-alert type="success" :message="session('success')" />
+    @endif
+
+    <p style="color: #666;">
+        Register for events from each <a href="{{ route('events.index') }}">event page</a>.
+    </p>
+</x-layouts.app>
