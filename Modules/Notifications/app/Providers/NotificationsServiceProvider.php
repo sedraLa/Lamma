@@ -32,9 +32,23 @@ class NotificationsServiceProvider extends ServiceProvider
         $this->app->register(RouteServiceProvider::class);
     }
 
-    protected function registerCommands(): void {}
+    protected function registerCommands(): void
+    {
+        $this->commands([
+            \Modules\Notifications\Console\SendEventReminders::class,
+        ]);
+    }
 
-    protected function registerCommandSchedules(): void {}
+    protected function registerCommandSchedules(): void
+    {
+        $this->app->booted(function () {
+            $schedule = $this->app->make(\Illuminate\Console\Scheduling\Schedule::class);
+
+            $schedule->command('events:send-reminders')
+                ->everyThirtyMinutes()
+                ->withoutOverlapping();
+        });
+    }
 
     public function registerTranslations(): void
     {

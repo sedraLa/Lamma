@@ -72,7 +72,9 @@ class EventsServiceProvider extends ServiceProvider
      */
     protected function registerCommands(): void
     {
-        // $this->commands([]);
+        $this->commands([
+            \Modules\Events\Console\MarkEventsEnded::class,
+        ]);
     }
 
     /**
@@ -80,10 +82,13 @@ class EventsServiceProvider extends ServiceProvider
      */
     protected function registerCommandSchedules(): void
     {
-        // $this->app->booted(function () {
-        //     $schedule = $this->app->make(Schedule::class);
-        //     $schedule->command('inspire')->hourly();
-        // });
+        $this->app->booted(function () {
+            $schedule = $this->app->make(\Illuminate\Console\Scheduling\Schedule::class);
+
+            $schedule->command('events:mark-ended')
+                ->hourly()
+                ->withoutOverlapping();
+        });
     }
 
     /**

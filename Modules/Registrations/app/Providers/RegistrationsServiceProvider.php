@@ -42,9 +42,23 @@ class RegistrationsServiceProvider extends ServiceProvider
         $this->app->register(RouteServiceProvider::class);
     }
 
-    protected function registerCommands(): void {}
+    protected function registerCommands(): void
+    {
+        $this->commands([
+            \Modules\Registrations\Console\MarkNoShows::class,
+        ]);
+    }
 
-    protected function registerCommandSchedules(): void {}
+    protected function registerCommandSchedules(): void
+    {
+        $this->app->booted(function () {
+            $schedule = $this->app->make(\Illuminate\Console\Scheduling\Schedule::class);
+
+            $schedule->command('registrations:mark-no-shows')
+                ->hourly()
+                ->withoutOverlapping();
+        });
+    }
 
     public function registerTranslations(): void
     {
