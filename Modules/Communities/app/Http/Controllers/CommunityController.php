@@ -2,16 +2,20 @@
 
 namespace Modules\Communities\Http\Controllers;
 
+use App\Http\Concerns\ApiResponse;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 use Modules\Communities\Contracts\CommunityServiceInterface;
 use Modules\Communities\Http\Requests\StoreCommunityRequest;
 use Modules\Communities\Http\Requests\UpdateCommunityRequest;
+use Modules\Communities\Http\Resources\CommunityResource;
 use Modules\Communities\Models\Community;
 
 class CommunityController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         private CommunityServiceInterface $communityService
     ) {}
@@ -22,10 +26,10 @@ class CommunityController extends Controller
             ->latest()
             ->paginate(10);
 
-        return response()->json([
-            'message' => 'Communities retrieved successfully.',
-            'data' => $communities,
-        ]);
+        return $this->success(
+            'Communities retrieved successfully.',
+            CommunityResource::collection($communities)
+        );
     }
 
     public function store(StoreCommunityRequest $request): JsonResponse
@@ -35,34 +39,36 @@ class CommunityController extends Controller
             $request->user()
         );
 
-        return response()->json([
-            'message' => 'Community created successfully.',
-            'data' => $community,
-        ], 201);
+        $community->load('creator');
+
+        return $this->success(
+            'Community created successfully.',
+            new CommunityResource($community),
+            201
+        );
     }
 
     public function show(Community $community): JsonResponse
     {
-        return response()->json([
-            'data' => $community->load('creator'),
-        ]);
+        $community->load('creator');
+
+        return $this->success(
+            'Community retrieved successfully.',
+            new CommunityResource($community)
+        );
     }
 
-    public function update(
-        UpdateCommunityRequest $request,
-        Community $community
-    ): JsonResponse {
+    public function update(UpdateCommunityRequest $request, Community $community): JsonResponse
+    {
         Gate::authorize('manage', $community);
 
-        $community = $this->communityService->update(
-            $community,
-            $request->validated()
-        );
+        $community = $this->communityService->update($community, $request->validated());
+        $community->load('creator');
 
-        return response()->json([
-            'message' => 'Community updated successfully.',
-            'data' => $community,
-        ]);
+        return $this->success(
+            'Community updated successfully.',
+            new CommunityResource($community)
+        );
     }
 
     public function destroy(Community $community): JsonResponse
@@ -71,8 +77,6 @@ class CommunityController extends Controller
 
         $this->communityService->delete($community);
 
-        return response()->json([
-            'message' => 'Community deleted successfully.',
-        ]);
+        return $this->deleted('Community deleted successfully.');
     }
 }

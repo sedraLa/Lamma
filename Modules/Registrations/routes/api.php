@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Registrations\Http\Controllers\RegistrationController;
 
-Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {
+Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
     Route::post('registrations', [RegistrationController::class, 'store'])
         ->name('registrations.store');
 

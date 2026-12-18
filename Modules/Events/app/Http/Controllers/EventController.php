@@ -2,31 +2,45 @@
 
 namespace Modules\Events\Http\Controllers;
 
+use App\Http\Concerns\ApiResponse;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Modules\Events\Contracts\EventServiceInterface;
 use Modules\Events\Http\Requests\StoreEventRequest;
 use Modules\Events\Http\Requests\UpdateEventRequest;
+use Modules\Events\Http\Resources\EventResource;
 use Modules\Events\Models\Event;
 
 class EventController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         private EventServiceInterface $eventService
     ) {}
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $events = Event::with(['community', 'category', 'creator'])
-            ->latest()
-            ->paginate(12);
+        $query = Event::with(['community', 'category', 'creator'])->latest();
 
-        return response()->json([
-            'message' => 'Events retrieved successfully.',
-            'data'    => $events,
-        ]);
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('community_id')) {
+            $query->where('community_id', (int) $request->community_id);
+        }
+
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+
+        $events = $query->paginate(12);
+
+        return $this->success('Events retrieved successfully.', EventResource::collection($events));
     }
 
     public function store(StoreEventRequest $request): JsonResponse
@@ -41,26 +55,24 @@ class EventController extends Controller
         }
 
         $event = $this->eventService->create($data, $request->user());
+        $event->load(['community', 'category', 'creator']);
 
-        return response()->json([
-            'message' => 'Event created successfully.',
-            'data'    => $event->load(['community', 'category', 'creator']),
-        ], 201);
+        return $this->success('Event created successfully.', new EventResource($event), 201);
     }
 
     public function show(Event $event): JsonResponse
     {
-        return response()->json([
-            'data' => $event->load(['community', 'category', 'creator']),
-        ]);
+        $event->load(['community', 'category', 'creator']);
+
+        return $this->success('Event retrieved successfully.', new EventResource($event));
     }
 
     public function update(UpdateEventRequest $request, Event $event): JsonResponse
     {
         Gate::authorize('update', $event);
 
-        $data        = $request->validated();
-        $oldImage    = $event->cover_image;
+        $data          = $request->validated();
+        $oldImage      = $event->cover_image;
         $imageReplaced = false;
 
         if ($request->hasFile('cover_image')) {
@@ -77,10 +89,9 @@ class EventController extends Controller
             Storage::disk('public')->delete($oldImage);
         }
 
-        return response()->json([
-            'message' => 'Event updated successfully.',
-            'data'    => $event->load(['community', 'category', 'creator']),
-        ]);
+        $event->load(['community', 'category', 'creator']);
+
+        return $this->success('Event updated successfully.', new EventResource($event));
     }
 
     public function destroy(Event $event): JsonResponse
@@ -89,8 +100,6 @@ class EventController extends Controller
 
         $this->eventService->delete($event);
 
-        return response()->json([
-            'message' => 'Event deleted successfully.',
-        ]);
+        return $this->deleted('Event deleted successfully.');
     }
 }
